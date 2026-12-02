@@ -258,11 +258,11 @@ the renderings under `code/`.
   its rest compiles and fails when its row is less than the truth: shown against okay-tiny, and against
   `? super W`); completeness by a `switch` over a sealed effect; a handler as a fold and a monad, its state a
   value given to the rest, so §4.6's law holds by construction. Then okay-tiny, the library it is distilled
-  from (Java 21, 398 lines), cited by test at `8962bdf` (100 + 22 + 10 tests): its loop, each node forced by a
-  measurement, `leave`, `ensuring`, `keep`, the observer, costs, the family's TCK digest, Spring, direct style
-  as a javac plugin. What Java gives this family and what it costs. Written 2026-11-27; the code the same day,
-  on the author's word that the book's version be minimal and fully typed, like the forty lines. 3, 3b, 3e, 3g,
-  3h, 4 (§4.4, §4.6, §4.9, §4.10), 5.2a and 13.6 point to it.
+  from (Java 21, 532 lines), cited by test at `f874ea9` (183 + 73 + 32 tests): its loop, each node forced by a
+  measurement, `leave`, `ensuring`, `catching`, `keep`, the observer, costs, the family's TCK digest, Spring,
+  direct style as a javac plugin. What Java gives this family and what it costs. Written 2026-11-27; the code
+  the same day, on the author's word that the book's version be minimal and fully typed, like the forty
+  lines. 3, 3b, 3e, 3g, 3h, 4 (§4.4, §4.6, §4.9, §4.10), 5.2a and 13.6 point to it.
 - ✓ **4 The laws** — what must hold of any implementation, in three groups: laws of the idea (sequencing and
   the algebraic property; a handler is a fold, so handling a sequence is handling its parts; a handler is
   offered every question of its effect and no other's; a question nobody answers has no value and, with

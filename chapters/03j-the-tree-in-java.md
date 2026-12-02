@@ -16,10 +16,10 @@ made as chapter 3's forty lines are made, for reading and not for speed: it is r
 anew for every handler it passes. Every listing in sections 3j.2 to 3j.6 is from these files.
 
 **Where it comes from.** It is distilled from okay-tiny (github.com/okay-effects/okay-tiny, Apache 2.0), my
-smallest JVM library: one file of 398 lines of code for Java 21, a loop of typed moves in place of the
-recursion, and what a library needs beside the kernel — leaving, closing, asynchrony, an observer, the usual
-effects, direct style as a plugin of javac. Sections 3j.7 to 3j.10 are about the library and cite its tests
-by name at commit `8962bdf` (2026-11-28): 100 tests of the kernel, 22 of the plugin and 10 of a Spring Boot
+smallest JVM library: one file of 532 lines of code for Java 21, a loop of typed moves in place of the
+recursion, and what a library needs beside the kernel — leaving, closing, catching, asynchrony, an observer, the
+usual effects, direct style as a plugin of javac. Sections 3j.7 to 3j.10 are about the library and cite its tests
+by name at commit `f874ea9` (2026-12-02): 183 tests of the kernel, 73 of the plugin and 32 of a Spring Boot
 sample, all passing that day. The rule of section 3j.3 is the library's too.
 
 ## 3j.1 What Java gives, and what it does not
@@ -326,13 +326,16 @@ What was tried and left is recorded beside it (`DESIGN.md` §4): a second kind o
 place (one kind and `answer` keep the speed), sets of operations in the kernel (an operation that holds a list
 does it — `oneOperationThatHoldsManyItems`), one clause for the whole effect with `k.resume(op, answer)` (`k`
 stops being a function), reading the effect's class from an empty varargs array (a hidden parameter, and a
-pitfall for a handler generic in its effect). Of the alternatives the most instructive is the last but one:
-`leave(value)`, a clause for any operation of an effect, is what was kept of it. It has no operation to read
-an answer's type from, so it cannot go on with the rest; the types say so.
+pitfall for a handler generic in its effect), and a node of its own for catching: an eleventh kind of node in
+the machine's `switch` made every program 15 to 20% slower, those that catch nothing too, so `ensuring` and
+`catching` are one node — a part with a mark after it — and the `switch` keeps its ten. Of the alternatives
+the most instructive is the clause for the whole effect: `leave(value)`, a clause for any operation of an
+effect, is what was kept of it. It has no operation to read an answer's type from, so it cannot go on with the
+rest; the types say so.
 
-## 3j.8 In the library: leaving, closing, waiting, watching
+## 3j.8 In the library: leaving, closing, catching, waiting, watching
 
-Four words beside the tree, each small.
+Five words beside the tree, each small.
 
 - **`leave(value)`** leaves the part with the handler's value, for any operation of the effect: the handler
   that turns every operation into one result is written with no `switch`.
@@ -342,6 +345,11 @@ Four words beside the tree, each small.
   left, once. This is axis (f) of chapter 3a, done with a mark among the steps and a mark under each clause
   given the rest: when the clause ends and the rest was never gone on with, the rest was left. The cost is one
   to two nanoseconds an operation. `after` is a `Runnable` and asks nothing; finalizers that ask are not here.
+- **`catching(part, E.class, e -> program)`**: where the part throws an `E` — itself, a handler inside it, a
+  work it waited for — what it opened is closed and the program of the exception goes on in its place
+  (`CatchingTest`). It is a mark too: under an exception the machine looks out from where it stood for the
+  nearest mark of the exception's type, and one walk out serves both closing and catching. A rest gone on with
+  twice is caught in each way. What an observer throws is caught by no mark: it is not the program's.
 - **`keep(op, clause)`** is `on` without that mark: the rest is the clause's to go on with later, in a run of
   its own. It is all the kernel has for asynchrony. `Std.Async` is written with it and nothing else: one
   program, run under `blocking()`, where the thread waits, or by `start`, where the rest goes on from the
@@ -364,19 +372,20 @@ else running.
 | | ns |
 | --- | ---: |
 | `answer`, the handler the innermost of seven | 5.7 |
-| `answer`, the handler the outermost of seven | 14.5 |
-| an answer and two `map` | 17 or 22, from one run to the next |
+| `answer`, the handler the outermost of seven | 6.3 |
+| an answer and two `map` | 17.5 |
 | a counter (a state that moves on at every operation), alone | 7.3 |
 | the counter the innermost of seven | 7.6 |
-| the counter the outermost of three | 10.0 |
-| the counter the outermost of seven | 15.6 |
-| a state said of a template, outside four other effects said of templates | 15.5 |
+| the counter the outermost of three | 9.6 |
+| the counter the outermost of seven | 9.6 |
+| a state said of a template, alone | 13.0 |
+| that state outside four other effects said of templates | 12.8 |
 
-At a depth of seven the same code gives one figure or twice it from one start of the JVM to the next — the
-counter 16 ns or 33 — as the JIT happens to compile it; the table has the lesser. The same document gives the
-other limit of these figures: with another process busy, the outermost counter gave 33
-to 41 ns from one run to the next, for this kernel and the one before it alike, so two kernels are compared by
-runs taken in turn and by their least. A free monad makes five or six small objects an operation; that is the
+A handler far out costs little more than a near one because a part keeps the parts further out that its
+operations were found in: an operation of the same effect, asked from the same parts, is not looked for again.
+The same document gives the limit of these figures: with another process busy, a state outermost of seven gave
+33 to 41 ns from one run to the next, for this kernel and the one before it alike, so two kernels are compared
+by runs taken in turn and by their least. A free monad makes five or six small objects an operation; that is the
 floor of this family on the JVM, and it is the order of chapter 13's reference kernels (section 13.6), not a
 competitor to them: different lanes, different days, and the figures were not taken together.
 
@@ -401,17 +410,21 @@ thread — a transaction, and JPA's persistence context with it — is where the
 `ensuring` was enough for a transaction around a part. A handler changes two entities and saves nothing; the
 commit writes them after the program has ended.
 
-**Direct style, beside the kernel.** `okay-tiny-direct` is a plugin of javac (418 lines) that rewrites a method
-marked `@Direct` into the chain it stands for, after parsing and before types are attributed: `T x = $(p);
-rest` becomes `bind(p, (T x) -> { rest })`, an `if`, a for-each and `try`-`finally` (as `ensuring`) are
-rewritten, and the whole body is put off with `defer`. Because javac attributes the chain, the row, the
-inference and the error messages are javac's (every step is given the method's row as a type, so an effect
-the row has not is refused at its own `$`), and the rest after a `$` is a value like any other — a handler
-may leave it or go on with it twice (`DirectTest.everyWay`). Where it cannot rewrite a `$` — inside a lambda,
-a `while`, a branch of `?:`, a `try` with a `catch` — it is an error at that line, never a failure at run time
-(twelve programs under `direct/src/test/negative`). It depends on javac's internal classes, as Lombok does. In
-Java, then, a transformation need not rewrite bytecode: it can rewrite the source tree, and the types are
-checked after it (chapters 3e and 3g).
+**Direct style, beside the kernel.** `okay-tiny-direct` is a plugin of javac (2,502 lines with its second
+look at the types) that rewrites a method marked `@Direct` into the chain it stands for, after parsing and
+before types are attributed: `T x = $(p); rest` becomes `bind(p, (T x) -> { rest })`; every loop with `break`
+and `continue`, `if` and `switch`, `?:` and `&&`, `try` with `catch` and `finally` and resources are rewritten
+— a loop as a class of methods that call each other, what follows a branch written once — and the whole body
+is put off with `defer`. Before it rewrites, javac attributes the files once more as they are written, so the
+plugin knows every type and says it in the chain; javac then attributes the chain, so the row, the inference
+and the error messages are javac's (an effect the row has not is refused at its own `$`), and the rest after a
+`$` is a value like any other — a handler may leave it or go on with it twice (`DirectTest.everyWay`). A
+method may give a monad instead of a program (`Optional`, a list, a future, one's own): its `$` are that
+monad's. Where the plugin cannot rewrite a `$` it is an error at that line, the only one, never a failure at
+run time (twenty-six programs under `direct/src/test/negative`); two hundred and fifty random programs, written
+in it and run against an interpreter of what they mean, check the rest (`RandomProgramsTest`). It depends on
+javac's internal classes, as Lombok does. In Java, then, a transformation need not rewrite bytecode: it can
+rewrite the source tree, and the types are checked after it (chapters 3e and 3g).
 
 
 ## 3j.11 What Java gives this family, and what it costs
@@ -425,7 +438,7 @@ What the types check, in `code/java/rows/` and in okay-tiny alike, with no plugi
 - **what a handler's own clauses may ask**: exactly what is around it (section 3j.3).
 
 The evidence is programs javac must refuse: eight under `code/java/rows/refused/`, run by `run-all.sh`, and
-twenty-five in okay-tiny's `src/test/negative`, each for its own reason.
+thirty-one in okay-tiny's `src/test/negative`, each for its own reason.
 
 What Java costs whatever the design:
 
@@ -439,9 +452,10 @@ What Java costs whatever the design:
   in the row, so two states are two types (`StdTest`);
 - javac's messages speak of inference variables, far from the cause;
 - the refinement is paid once inside the kernel: one cast in `Fx.java`, guarded by the test that a clause was
-  made for the operation asked. okay-tiny has five places marked unchecked — the row, a phantom, said anew
+  made for the operation asked. okay-tiny has eight places marked unchecked — the row, a phantom, said anew
   where handlers begin to be put; a hidden type opened by an identity, twice; a part made anew as the part it
-  replaces; an operation of a template as what the template made it — and none in the moves of its machine;
+  replaces; an operation of a template as what the template made it; the one end of steps, of steps of any type;
+  and, twice, a mark that catches as of the part it was found in — and none in the moves of its machine;
   they are guarded the same way and by the rule that its clauses and handlers can be made only through its
   functions.
 
@@ -463,8 +477,8 @@ prints `code/laws-expected.txt` with line 7 as *does not compile*; the eight pro
 `code/java/rows/refused/` are refused by javac for the words on their first lines. `javac -Xlint:all` on the
 three files gives no warning. Java 26, 2026-11-27.
 
-In okay-tiny at `8962bdf`, Java 21: `./gradlew test` — 100 tests of the kernel (`ScenariosTest`, `StdTest`,
-`AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and
-`NegativeTest` over the 25 programs of `src/test/negative`), 22 of `direct/`, 10 of `spring-sample/`; all
-passed, 2026-11-28. The program
+In okay-tiny at `f874ea9`, Java 21: `./gradlew test` — 183 tests of the kernel (`ScenariosTest`, `StdTest`,
+`AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `BoundaryTest`, `CatchingTest`, `ControlTest`, `MonadsTest`,
+`LawsTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest` over the 31 programs of
+`src/test/negative`), 73 of `direct/`, 32 of `spring-sample/`; all passed, 2026-12-02. The program
 of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put innermost first.
