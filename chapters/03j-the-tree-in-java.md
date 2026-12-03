@@ -19,7 +19,7 @@ anew for every handler it passes. Every listing in sections 3j.2 to 3j.6 is from
 smallest JVM library: one file of 535 lines of code for Java 21, a loop of typed moves in place of the
 recursion, and what a library needs beside the kernel — leaving, closing, catching, asynchrony, an observer, the
 usual effects, direct style as a plugin of javac. Sections 3j.7 to 3j.10 are about the library and cite its tests
-by name at commit `3d3d335` (2026-12-03): 197 tests of the kernel, 90 of the plugin and 32 of a Spring Boot
+by name at commit `cefb73c` (2026-12-03): 197 tests of the kernel, 89 of the plugin and 32 of a Spring Boot
 sample, all passing that day. The rule of section 3j.3 is the library's too.
 
 ## 3j.1 What Java gives, and what it does not
@@ -467,9 +467,11 @@ What Java costs whatever the design:
 - the set of effects inside the handlers is exact only where javac infers it, from each handler alone (section
   3j.3). Written by hand — `top().<R, A>handler(h)`, `R` a type variable bounded by more than `h` answers — it
   says more than is handled, and the program compiles and fails when the rest is asked. No signature in Java says
-  "exactly what these handlers answer"; okay-tiny's javac plugin refuses a handler put with its type arguments
-  written, in every file it compiles — a check of the source, since type arguments are erased in bytecode
-  (`AHandlerWithTypesWritten`);
+  "exactly what these handlers answer"; okay-tiny refuses a handler put with its type arguments written by an
+  annotation processor, `okay-tiny-check`, on javac's public API alone, in every file — after javac has attributed
+  it, so by the method called — a check of the source, since type arguments are erased in bytecode
+  (`AHandlerWithTypesWritten`). The rows stay intersections, and this one check keeps a program whose effects are
+  not all handled from compiling;
 - javac's messages speak of inference variables, far from the cause;
 - the refinement is paid once inside the kernel: one cast in `Fx.java`, guarded by the test that a clause was
   made for the operation asked. okay-tiny has eight places marked unchecked — the row, a phantom, said anew
@@ -497,8 +499,9 @@ prints `code/laws-expected.txt` with line 7 as *does not compile*; the eight pro
 `code/java/rows/refused/` are refused by javac for the words on their first lines. `javac -Xlint:all` on the
 three files gives no warning. Java 26, 2026-11-27.
 
-In okay-tiny at `3d3d335`, Java 21: `./gradlew test` — 197 tests of the kernel (`ScenariosTest`, `StdTest`,
+In okay-tiny at `cefb73c`, Java 21: `./gradlew test` — 197 tests of the kernel (`ScenariosTest`, `StdTest`,
 `AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `BoundaryTest`, `CatchingTest`, `ControlTest`, `MonadsTest`,
 `LawsTest`, `AnswerTypesTest`, `RunTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest` over the
-33 programs of `src/test/negative`), 90 of `direct/`, 32 of `spring-sample/`; all passed, 2026-12-03. The program
+33 programs of `src/test/negative`), 89 of `direct/`, 6 of `check/`, 32 of `spring-sample/`; all passed,
+2026-12-03. The program
 of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put innermost first.
