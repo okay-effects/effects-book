@@ -16,10 +16,10 @@ made as chapter 3's forty lines are made, for reading and not for speed: it is r
 anew for every handler it passes. Every listing in sections 3j.2 to 3j.6 is from these files.
 
 **Where it comes from.** It is distilled from okay-tiny (github.com/okay-effects/okay-tiny, Apache 2.0), my
-smallest JVM library: one file of 532 lines of code for Java 21, a loop of typed moves in place of the
+smallest JVM library: one file of 535 lines of code for Java 21, a loop of typed moves in place of the
 recursion, and what a library needs beside the kernel — leaving, closing, catching, asynchrony, an observer, the
 usual effects, direct style as a plugin of javac. Sections 3j.7 to 3j.10 are about the library and cite its tests
-by name at commit `f874ea9` (2026-12-02): 183 tests of the kernel, 73 of the plugin and 32 of a Spring Boot
+by name at commit `3d3d335` (2026-12-03): 197 tests of the kernel, 90 of the plugin and 32 of a Spring Boot
 sample, all passing that day. The rule of section 3j.3 is the library's too.
 
 ## 3j.1 What Java gives, and what it does not
@@ -410,21 +410,35 @@ thread — a transaction, and JPA's persistence context with it — is where the
 `ensuring` was enough for a transaction around a part. A handler changes two entities and saves nothing; the
 commit writes them after the program has ended.
 
-**Direct style, beside the kernel.** `okay-tiny-direct` is a plugin of javac (2,502 lines with its second
-look at the types) that rewrites a method marked `@Direct` into the chain it stands for, after parsing and
-before types are attributed: `T x = $(p); rest` becomes `bind(p, (T x) -> { rest })`; every loop with `break`
-and `continue`, `if` and `switch`, `?:` and `&&`, `try` with `catch` and `finally` and resources are rewritten
-— a loop as a class of methods that call each other, what follows a branch written once — and the whole body
-is put off with `defer`. Before it rewrites, javac attributes the files once more as they are written, so the
-plugin knows every type and says it in the chain; javac then attributes the chain, so the row, the inference
-and the error messages are javac's (an effect the row has not is refused at its own `$`), and the rest after a
-`$` is a value like any other — a handler may leave it or go on with it twice (`DirectTest.everyWay`). A
-method may give a monad instead of a program (`Optional`, a list, a future, one's own): its `$` are that
-monad's. Where the plugin cannot rewrite a `$` it is an error at that line, the only one, never a failure at
-run time (twenty-six programs under `direct/src/test/negative`); two hundred and fifty random programs, written
-in it and run against an interpreter of what they mean, check the rest (`RandomProgramsTest`). It depends on
-javac's internal classes, as Lombok does. In Java, then, a transformation need not rewrite bytecode: it can
-rewrite the source tree, and the types are checked after it (chapters 3e and 3g).
+**Direct style, beside the kernel.** `okay-tiny-direct` is a plugin of javac (2,891 lines with its second look at
+the types and its checks) that rewrites a method marked `@Direct` into the chain it stands for, after parsing and
+before types are attributed: `T x = $(p); rest` becomes `bind(p, (T x) -> { rest })`; every loop with `break` and
+`continue`, `if` and `switch`, `?:` and `&&`, `try` with `catch` and `finally` and resources are rewritten — a loop
+as a class of methods that call each other, what follows a branch written once — and the whole body is put off with
+`defer`. Before it rewrites, javac attributes the files once more as they are written, so the plugin knows every
+type and says it in the chain; javac then attributes the chain, so the row, the inference and the error messages
+are javac's (an effect the row has not is refused at its own `$`), and the rest after a `$` is a value like any
+other — a handler may leave it or go on with it twice (`DirectTest.everyWay`). A method may give a monad instead of
+a program (`Optional`, a list, a future, one's own): its `$` are that monad's. Where the plugin cannot rewrite a
+`$` it is an error at that line, the only one, never a failure at run time (thirty-one programs under
+`direct/src/test/negative`); random programs, written in it and run against an interpreter of what they mean, check
+the rest (`RandomProgramsTest`, `RandomMonadsTest`, `RandomControlTest`). It depends on javac's internal classes,
+as Lombok does. In Java, then, a transformation need not rewrite bytecode: it can rewrite the source tree, and the
+types are checked after it (chapters 3e and 3g).
+
+**Answer types that change, beside the kernel.** A prompt's shift keeps one answer type, as chapter 3's does.
+Where a shift is to change it — printf's holes, each making the answer a function of what fills it — okay-tiny
+has `Control<A, I, O, R>`, a file of 42 lines beside the kernel: a function from the rest, `A -> Comp<I, R>`,
+to `Comp<O, R>`, each application put off as a step of the machine, so a long chain takes no stack. It gives `A`
+to its rest, the rest answers `I`, and it answers `O`: the indexed continuation monad of Danvy and Filinski's typed
+shift and reset, over the programs of the row. `Control.reset(part)` is a program like any other, handled and
+run as ever (`AnswerTypesTest`, `GuideTest.printfOfHoles`). The indices are not in `Comp` itself: every program
+would carry two type parameters that few use. Javac checks them as written — a string in the hole of an int is
+refused (`AnswerTypeHoleOfAnotherType`) — because the parts are joined by a static `bind` whose every argument
+javac sees at once. In direct style a method that gives a `Control` is such a chain, its holes its `$`; a loop
+in it keeps the answer type over a turn, and gives what it changed to what follows it, which may change it
+again. A loop that adds a hole a turn has no type — the number of holes is known only when it runs — and javac
+refuses it at the `$` (`AControlLoop`).
 
 
 ## 3j.11 What Java gives this family, and what it costs
@@ -438,7 +452,7 @@ What the types check, in `code/java/rows/` and in okay-tiny alike, with no plugi
 - **what a handler's own clauses may ask**: exactly what is around it (section 3j.3).
 
 The evidence is programs javac must refuse: eight under `code/java/rows/refused/`, run by `run-all.sh`, and
-thirty-one in okay-tiny's `src/test/negative`, each for its own reason.
+thirty-three in okay-tiny's `src/test/negative`, each for its own reason.
 
 What Java costs whatever the design:
 
@@ -450,6 +464,12 @@ What Java costs whatever the design:
   `State<String>` among its bounds. In okay-tiny the usual effects are templates, and an effect is said of one
   in a line — `interface Count { State<Integer, Count> state = State.of(Count.class); }` — a type of its own
   in the row, so two states are two types (`StdTest`);
+- the set of effects inside the handlers is exact only where javac infers it, from each handler alone (section
+  3j.3). Written by hand — `top().<R, A>handler(h)`, `R` a type variable bounded by more than `h` answers — it
+  says more than is handled, and the program compiles and fails when the rest is asked. No signature in Java says
+  "exactly what these handlers answer"; okay-tiny's javac plugin refuses a handler put with its type arguments
+  written, in every file it compiles — a check of the source, since type arguments are erased in bytecode
+  (`AHandlerWithTypesWritten`);
 - javac's messages speak of inference variables, far from the cause;
 - the refinement is paid once inside the kernel: one cast in `Fx.java`, guarded by the test that a clause was
   made for the operation asked. okay-tiny has eight places marked unchecked — the row, a phantom, said anew
@@ -477,8 +497,8 @@ prints `code/laws-expected.txt` with line 7 as *does not compile*; the eight pro
 `code/java/rows/refused/` are refused by javac for the words on their first lines. `javac -Xlint:all` on the
 three files gives no warning. Java 26, 2026-11-27.
 
-In okay-tiny at `f874ea9`, Java 21: `./gradlew test` — 183 tests of the kernel (`ScenariosTest`, `StdTest`,
+In okay-tiny at `3d3d335`, Java 21: `./gradlew test` — 197 tests of the kernel (`ScenariosTest`, `StdTest`,
 `AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `BoundaryTest`, `CatchingTest`, `ControlTest`, `MonadsTest`,
-`LawsTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest` over the 31 programs of
-`src/test/negative`), 73 of `direct/`, 32 of `spring-sample/`; all passed, 2026-12-02. The program
+`LawsTest`, `AnswerTypesTest`, `RunTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest` over the
+33 programs of `src/test/negative`), 90 of `direct/`, 32 of `spring-sample/`; all passed, 2026-12-03. The program
 of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put innermost first.
