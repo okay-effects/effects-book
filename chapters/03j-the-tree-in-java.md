@@ -16,10 +16,10 @@ made as chapter 3's forty lines are made, for reading and not for speed: it is r
 anew for every handler it passes. Every listing in sections 3j.2 to 3j.6 is from these files.
 
 **Where it comes from.** It is distilled from okay-tiny (github.com/okay-effects/okay-tiny, Apache 2.0), my
-smallest JVM library: one file of 549 lines of code for Java 21, a loop of typed moves in place of the
+smallest JVM library: one file of 535 lines of code for Java 21, a loop of typed moves in place of the
 recursion, and what a library needs beside the kernel — leaving, closing, catching, asynchrony, an observer, the
 usual effects, direct style as a plugin of javac. Sections 3j.7 to 3j.10 are about the library and cite its tests
-by name at commit `3c17a1d` (2026-12-03): 198 tests of the kernel, 89 of the plugin and 32 of a Spring Boot
+by name at commit `bd1b32e` (2026-12-03): 206 tests of the kernel, 89 of the plugin and 32 of a Spring Boot
 sample, all passing that day. The rule of section 3j.3 is the library's too.
 
 ## 3j.1 What Java gives, and what it does not
@@ -466,17 +466,25 @@ What Java costs whatever the design:
   in the row, so two states are two types (`StdTest`);
 - the set of effects inside the handlers is exact only where javac infers it, from each handler alone (section
   3j.3). Written by hand — `top().<R, A>handler(h)`, `R` a type variable bounded by more than `h` answers — it
-  says more than is handled, and the program compiles and fails when the rest is asked. No signature in Java says
-  "exactly what these handlers answer"; okay-tiny refuses a handler put with its type arguments written by an
-  annotation processor, `okay-tiny-check`, on javac's public API alone, in every file — after javac has attributed
-  it, so by the method called — a check of the source, since type arguments are erased in bytecode
-  (`AHandlerWithTypesWritten`). The rows stay intersections, and this one check keeps a program whose effects are
-  not all handled from compiling. With it the library can also offer what types alone cannot: several handlers in
-  one call, `run(part, h1, h2)`, where javac infers the set with the program — the check reads the program's row
-  and each handler's from the arguments' types after inference, and refuses an effect no handler around answers
-  (`ARunOfSeveralWithAnEffectUnanswered`, which compiles without it). It also says plainly what is left: javac's
-  words of an unhandled effect are of inference variables, the check's are `counted() asks Log, which no handler
-  around it answers`;
+  says more than is handled, and the program compiles and fails when the rest is asked. No type that can be
+  written says "exactly what these handlers answer". A capture can: it has no name, so no type argument says it.
+  okay-tiny's `Has` puts handlers so. For each effect one function, apart from it, puts any handler of it —
+  `Has<M, ? extends Count, X, B> count(Has<P, M, A, B> in, Handler<Count, X, A, M> h)` — and the capture of
+  `Has<M, ? extends Count, ..>` is below `M & Count`: what was answered around, and the effect. A program, its row
+  an intersection as ever, is run only where its row is above that (`HasTest`; `HasEffectForgotten`,
+  `HasTypesWritten`). The handler's clauses ask `M`, what is around it, so a handler generic in its row,
+  `<B, R extends Clock>`, is put only inside a clock (`HasClockInsideMail`). What Java does not allow is one such
+  function for every effect — the bound would be `F & M`, an intersection of two type variables — so it is three
+  lines an effect, which an annotation processor writes (`okay-tiny-sugar`); and the chain is
+  `then(p -> count(p, h))`, since javac does not infer captures through nested calls. An application keeps its
+  handlers as a class whose type parameter is bounded by its effects, `Shop<V extends Stock & Clock> extends
+  Has.Named<V>`, made by `Has.as`: javac makes `V` of the capture and refuses a bound that names an effect no
+  handler answers, and each run does the steps again for its program's type (`HasNamedTest`). What is left is
+  null — a `Has` of a type said, null, compiles, and fails where the handlers are put, before the program runs.
+  For the chain of `top().handler(h)` an annotation processor, `okay-tiny-check`, refuses the type arguments
+  written (by the method called, after attribution: they are erased in bytecode), and says plainly what is left
+  unanswered — javac's words are of inference variables, the check's `counted() asks Log, which no handler around
+  it answers`;
 - javac's messages speak of inference variables, far from the cause;
 - the refinement is paid once inside the kernel: one cast in `Fx.java`, guarded by the test that a clause was
   made for the operation asked. okay-tiny has eight places marked unchecked — the row, a phantom, said anew
@@ -504,9 +512,9 @@ prints `code/laws-expected.txt` with line 7 as *does not compile*; the eight pro
 `code/java/rows/refused/` are refused by javac for the words on their first lines. `javac -Xlint:all` on the
 three files gives no warning. Java 26, 2026-11-27.
 
-In okay-tiny at `3c17a1d`, Java 21: `./gradlew test` — 198 tests of the kernel (`ScenariosTest`, `StdTest`,
-`AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `BoundaryTest`, `CatchingTest`, `PromptTest`, `MonadsTest`,
-`LawsTest`, `AnswerTypesTest`, `RunTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest` over the
-33 programs of `src/test/negative`), 89 of `direct/`, 10 of `check/`, 32 of `spring-sample/`; all passed,
-2026-12-03. The program
-of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put innermost first.
+In okay-tiny at `bd1b32e`, Java 21: `./gradlew test` — 206 tests of the kernel (`ScenariosTest`, `StdTest`,
+`AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `HasTest`, `HasNamedTest`, `CatchingTest`, `PromptTest`,
+`MonadsTest`, `LawsTest`, `AnswerTypesTest`, `RunTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest`
+over the 35 programs of `src/test/negative`), 89 of `direct/`, 6 of `check/`, 32 of `spring-sample/`; all passed,
+2026-12-03. The program of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put
+innermost first.
