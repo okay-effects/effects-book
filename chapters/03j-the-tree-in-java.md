@@ -470,11 +470,11 @@ What Java costs whatever the design:
   written says "exactly what these handlers answer". A capture can: it has no name, so no type argument says it.
   okay-tiny's `Has` puts handlers so, and is the only way it puts them: its kernel's chain is its own, inside
   its package. For each effect one function, apart from it, puts any handler of it —
-  `Has<R, M, ? extends Count, X, B> count(Has<R, P, M, A, B> in, Handler<Count, X, A, ? super M> h)` — and the
+  `Has<R, M, ? extends Count, X, B> count(Has<R, P, M, A, B> in, Handler<Count, X, A, M> h)` — and the
   capture of `Has<R, M, ? extends Count, ..>` is below `M & Count`: what was answered around, and the effect; `R`
   is what stays outside. A program, its row an intersection as ever, is handled only where its row is above that
   (`HasTest`; `HasEffectForgotten`, `HasTypesWritten`), and run only where nothing stays. The handler's clauses
-  ask `M`, what is around it, or less, so a handler generic in its row, `<B, R extends Clock>`, is put only
+  ask `M`, exactly what is around it, so a handler generic in its row, `<B, R extends Clock>`, is put only
   inside a clock (`HasClockInsideMail`). `Has.top()` and `Has.row()` start from `Object` and from `R` themselves,
   not from a capture: javac (21 and 26) refuses a step after a handler is put, in a part, of an effect that stays
   outside, though the bound holds — a fault of javac's, found by random cases checked against sets
