@@ -19,7 +19,7 @@ anew for every handler it passes. Every listing in sections 3j.2 to 3j.6 is from
 smallest JVM library: one file of 535 lines of code for Java 21, a loop of typed moves in place of the
 recursion, and what a library needs beside the kernel — leaving, closing, catching, asynchrony, an observer, the
 usual effects, direct style as a plugin of javac. Sections 3j.7 to 3j.10 are about the library and cite its tests
-by name at commit `bd1b32e` (2026-12-03): 206 tests of the kernel, 89 of the plugin and 32 of a Spring Boot
+by name at commit `134de26` (2026-12-04): 211 tests of the kernel, 89 of the plugin and 32 of a Spring Boot
 sample, all passing that day. The rule of section 3j.3 is the library's too.
 
 ## 3j.1 What Java gives, and what it does not
@@ -468,12 +468,17 @@ What Java costs whatever the design:
   3j.3). Written by hand — `top().<R, A>handler(h)`, `R` a type variable bounded by more than `h` answers — it
   says more than is handled, and the program compiles and fails when the rest is asked. No type that can be
   written says "exactly what these handlers answer". A capture can: it has no name, so no type argument says it.
-  okay-tiny's `Has` puts handlers so. For each effect one function, apart from it, puts any handler of it —
-  `Has<M, ? extends Count, X, B> count(Has<P, M, A, B> in, Handler<Count, X, A, M> h)` — and the capture of
-  `Has<M, ? extends Count, ..>` is below `M & Count`: what was answered around, and the effect. A program, its row
-  an intersection as ever, is run only where its row is above that (`HasTest`; `HasEffectForgotten`,
-  `HasTypesWritten`). The handler's clauses ask `M`, what is around it, so a handler generic in its row,
-  `<B, R extends Clock>`, is put only inside a clock (`HasClockInsideMail`). What Java does not allow is one such
+  okay-tiny's `Has` puts handlers so, and is the only way it puts them: its kernel's chain is its own, inside
+  its package. For each effect one function, apart from it, puts any handler of it —
+  `Has<R, M, ? extends Count, X, B> count(Has<R, P, M, A, B> in, Handler<Count, X, A, ? super M> h)` — and the
+  capture of `Has<R, M, ? extends Count, ..>` is below `M & Count`: what was answered around, and the effect; `R`
+  is what stays outside. A program, its row an intersection as ever, is handled only where its row is above that
+  (`HasTest`; `HasEffectForgotten`, `HasTypesWritten`), and run only where nothing stays. The handler's clauses
+  ask `M`, what is around it, or less, so a handler generic in its row, `<B, R extends Clock>`, is put only
+  inside a clock (`HasClockInsideMail`). `Has.top()` and `Has.row()` start from `Object` and from `R` themselves,
+  not from a capture: javac (21 and 26) refuses a step after a handler is put, in a part, of an effect that stays
+  outside, though the bound holds — a fault of javac's, found by random cases checked against sets
+  (`RandomHasTest`). What Java does not allow is one such
   function for every effect — the bound would be `F & M`, an intersection of two type variables — so it is three
   lines an effect, which an annotation processor writes (`okay-tiny-sugar`); and the chain is
   `then(p -> count(p, h))`, since javac does not infer captures through nested calls. An application keeps its
@@ -481,10 +486,9 @@ What Java costs whatever the design:
   Has.Named<V>`, made by `Has.as`: javac makes `V` of the capture and refuses a bound that names an effect no
   handler answers, and each run does the steps again for its program's type (`HasNamedTest`). What is left is
   null — a `Has` of a type said, null, compiles, and fails where the handlers are put, before the program runs.
-  For the chain of `top().handler(h)` an annotation processor, `okay-tiny-check`, refuses the type arguments
-  written (by the method called, after attribution: they are erased in bytecode), and says plainly what is left
-  unanswered — javac's words are of inference variables, the check's `counted() asks Log, which no handler around
-  it answers`;
+  An annotation processor, `okay-tiny-check`, says plainly what is left unanswered where javac refuses —
+  javac's words are of inference variables and captures, the check's `counted() asks Log, which no handler put
+  answers` — and refuses nothing javac compiles;
 - javac's messages speak of inference variables, far from the cause;
 - the refinement is paid once inside the kernel: one cast in `Fx.java`, guarded by the test that a clause was
   made for the operation asked. okay-tiny has eight places marked unchecked — the row, a phantom, said anew
@@ -512,9 +516,9 @@ prints `code/laws-expected.txt` with line 7 as *does not compile*; the eight pro
 `code/java/rows/refused/` are refused by javac for the words on their first lines. `javac -Xlint:all` on the
 three files gives no warning. Java 26, 2026-11-27.
 
-In okay-tiny at `bd1b32e`, Java 21: `./gradlew test` — 206 tests of the kernel (`ScenariosTest`, `StdTest`,
+In okay-tiny at `134de26`, Java 21: `./gradlew test` — 211 tests of the kernel (`ScenariosTest`, `StdTest`,
 `AsyncTest`, `TckTest`, `WaysTest`, `BookingTest`, `HasTest`, `HasNamedTest`, `CatchingTest`, `PromptTest`,
-`MonadsTest`, `LawsTest`, `AnswerTypesTest`, `RunTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, and `NegativeTest`
-over the 35 programs of `src/test/negative`), 89 of `direct/`, 6 of `check/`, 32 of `spring-sample/`; all passed,
-2026-12-03. The program of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put
+`MonadsTest`, `LawsTest`, `AnswerTypesTest`, `RunTest`, `GuideTest`, `PortsTest`, `ReadmeTest`, `RandomHasTest`,
+and `NegativeTest` over the 36 programs of `src/test/negative`), 89 of `direct/`, 9 of `check/`, 32 of
+`spring-sample/`; all passed, 2026-12-04. The program of section 3j.3 that compiled and failed was run against `ece0f7e`, where handlers were put
 innermost first.
